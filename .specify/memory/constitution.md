@@ -75,10 +75,16 @@ The following cross-cutting standards apply to all services within the Taskify e
 - **HLD compliance**: Every implementation plan MUST conform to and explicitly reference
   `docs/hld.md`. Plans that deviate from the documented architecture without an approved
   Architecture Decision Record (ADR) MUST be rejected before implementation begins.
+- **LLD compliance**: Every implementation task MUST conform to and be traceable to
+  `docs/lld.md`. Tasks that introduce class structures, method signatures, props interfaces,
+  or database schemas not defined in `docs/lld.md` MUST update the LLD before or alongside
+  the implementation; undocumented deviations MUST be rejected in code review. The LLD MUST
+  be kept current with the codebase: any change to a public interface, component contract,
+  or data schema is incomplete until `docs/lld.md` reflects it.
 - **Architecture Decision Records (ADR)**: Any change to the system architecture documented
-  in `docs/hld.md` MUST be preceded by an ADR that is created and approved before the
-  corresponding plan or implementation proceeds. ADRs MUST be stored in `docs/adr/` and
-  MUST follow this structure: **title**, **status** (Proposed / Accepted / Deprecated /
+  in `docs/hld.md` or `docs/lld.md` MUST be preceded by an ADR that is created and approved
+  before the corresponding plan or implementation proceeds. ADRs MUST be stored in `docs/adr/`
+  and MUST follow this structure: **title**, **status** (Proposed / Accepted / Deprecated /
   Superseded), **context** (the problem or constraint driving the decision), **decision**
   (the chosen approach), **consequences** (trade-offs, risks, and follow-up actions).
 
@@ -114,4 +120,4 @@ project. All implementation decisions MUST be traceable to one or more principle
   here, the principle takes precedence unless a formal waiver (or an approved ADR for
   architecture deviations) is in place.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-19
+**Version**: 1.2.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-24
