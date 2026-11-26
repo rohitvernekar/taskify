@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Version control
+.git/
+.gitignore
+
+# Docker meta
+Dockerfile*
+.dockerignore
+
+# Logs
+*.log*
+
+# Env files (never bake secrets into images)
+.env
+backend/.env
+frontend/.env
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node build artifacts
+frontend/dist/
+frontend/build/
+frontend/coverage/
+
+# Generated client (regenerated at build time)
+frontend/src/client/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Spec artifacts (not needed in image)
+specs/
+docs/
+.specify/

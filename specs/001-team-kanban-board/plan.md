@@ -1,8 +1,10 @@
 # Implementation Plan: Team Kanban Board
 
-**Branch**: `001-team-kanban-board` | **Date**: 2026-11-17 | **Spec**: [spec.md](spec.md)
+**Branch**: `001-team-kanban-board` | **Date**: 2026-11-17 | **Spec**: [spec.md](spec.md) | **Architecture**: [docs/hld.md](../../../docs/hld.md)
 
 **Input**: Feature specification from `specs/001-team-kanban-board/spec.md`
+
+**Architecture Reference**: This plan conforms to and is governed by [docs/hld.md](../../../docs/hld.md). Any deviation from the documented architecture requires an approved ADR in [docs/adr/](../../../docs/adr/) before implementation proceeds, per the Constitution § Architecture Standards — HLD compliance.
 
 ## Summary
 
