@@ -1,3 +1,7 @@
+/**
+ * Generic empty-state display used in Kanban columns with no tasks
+ * and in the comment thread when a task has no comments.
+ */
 interface EmptyStateProps {
   message: string
 }

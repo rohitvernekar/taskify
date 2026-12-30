@@ -1,3 +1,8 @@
+/**
+ * Single Kanban column (To Do / In Progress / In Review / Done).
+ * Renders its task list and an EmptyState when the column has no tasks (FR-004).
+ * Each task card exposes move and open-detail actions.
+ */
 import { type TaskResponse } from '../../hooks/useTasks'
 import { EmptyState } from '../ui/EmptyState'
 import { TaskCard } from './TaskCard'

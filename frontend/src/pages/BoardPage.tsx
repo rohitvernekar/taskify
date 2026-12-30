@@ -1,6 +1,8 @@
 /**
  * Board page — renders the Kanban board for a project.
  * Wires: task creation, column moves, task detail modal.
+ * Mutation calls use the generated @hey-api/client-fetch service functions;
+ * X-User-Id is injected by the apiClient.ts interceptor.
  */
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
@@ -9,6 +11,10 @@ import { TaskDetail } from '../components/tasks/TaskDetail'
 import { TaskForm } from '../components/tasks/TaskForm'
 import { type TaskResponse } from '../hooks/useTasks'
 import { useUserStore } from '../store/userStore'
+import {
+  updateTaskApiV1TasksTaskIdPatch,
+  getTaskApiV1TasksTaskIdGet,
+} from '../client'
 
 export function BoardPage() {
   const { projectId } = useParams<{ projectId: string }>()
@@ -33,13 +39,9 @@ export function BoardPage() {
 
   const handleMoveTask = async (taskId: number, targetColumn: TaskResponse['column']) => {
     if (currentUser === null) return
-    await fetch(`/api/v1/tasks/${taskId}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-User-Id': String(currentUser.id),
-      },
-      body: JSON.stringify({ column: targetColumn }),
+    await updateTaskApiV1TasksTaskIdPatch({
+      path: { task_id: taskId },
+      body: { column: targetColumn },
     })
     refreshBoard()
   }
@@ -49,22 +51,17 @@ export function BoardPage() {
     data: { title?: string; description?: string | null; assignee_id?: number; column?: string },
   ) => {
     if (currentUser === null) return
-    await fetch(`/api/v1/tasks/${taskId}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-User-Id': String(currentUser.id),
-      },
-      body: JSON.stringify(data),
+    await updateTaskApiV1TasksTaskIdPatch({
+      path: { task_id: taskId },
+      body: data as Parameters<typeof updateTaskApiV1TasksTaskIdPatch>[0]['body'],
     })
     refreshBoard()
-    // Refresh the selected task data
+    // Refresh the selected task data to reflect inline edits
     if (selectedTask) {
-      const r = await fetch(`/api/v1/tasks/${taskId}`)
-      if (r.ok) {
-        const updated = await r.json() as TaskResponse
-        setSelectedTask(updated)
-      }
+      const { data: updated } = await getTaskApiV1TasksTaskIdGet({
+        path: { task_id: taskId },
+      })
+      if (updated) setSelectedTask(updated as unknown as TaskResponse)
     }
   }
 

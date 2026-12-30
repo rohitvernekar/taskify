@@ -1,3 +1,8 @@
+/**
+ * Root application component.
+ * Wraps the router, enforces the user-identity gate (FR-001), and renders
+ * the persistent IdentityBadge (FR-014) on every page.
+ */
 import { useState } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { useCurrentUser } from './hooks/useCurrentUser'
@@ -6,6 +11,7 @@ import { IdentityBadge } from './components/ui/IdentityBadge'
 import { ProjectsPage } from './pages/ProjectsPage'
 import { BoardPage } from './pages/BoardPage'
 
+/** Inner layout rendered once an identity is selected. */
 function AppLayout() {
   const { currentUser, setCurrentUser } = useCurrentUser()
 

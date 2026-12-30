@@ -42,7 +42,10 @@ Never edit files in `src/client/` by hand — they are overwritten on every gene
 npm run generate-client
 ```
 
-The generated output lands in `src/client/`. The import entry point is `src/lib/apiClient.ts`.
+The generated output lands in `src/client/`. Hooks import the generated service functions
+directly from `'../client'`. `src/lib/apiClient.ts` is imported as a side-effect in `main.tsx`
+to register the X-User-Id request interceptor and the 401 response interceptor on the generated
+client singleton before the first component renders.
 
 ## Running Unit and Component Tests
 
@@ -77,7 +80,7 @@ frontend/src/
 │   ├── projects/        # ProjectList, ProjectForm
 │   ├── tasks/           # TaskDetail, TaskForm, CommentList
 │   └── ui/              # EmptyState, IdentityBadge, LoadingSpinner, UserSelector, ConfirmDialog
-├── hooks/               # useProjects, useTasks, useComments, useCurrentUser
+├── hooks/               # useProjects, useTasks, useComments, useCurrentUser, useUsers
 ├── lib/
 │   └── apiClient.ts     # Configured client with X-User-Id injection + error handling
 ├── pages/               # ProjectsPage, BoardPage
@@ -92,8 +95,9 @@ frontend/tests/
 
 ## Key Design Decisions
 
-- **No generated-client editing**: `src/client/` is committed as an empty placeholder (`.gitkeep`).
-  Run `npm run generate-client` after the backend is running to populate it.
+- **No generated-client editing**: `src/client/` contains committed generated files
+  (`index.ts`, `types.gen.ts`, `services.gen.ts`, `schemas.gen.ts`). Run `npm run generate-client`
+  after any backend schema change to refresh them; never edit them by hand.
 - **SessionStorage identity**: the selected user identity is stored in `sessionStorage` so it persists
   across page refreshes within the same browser tab but resets when the tab is closed.
 - **Vite proxy**: in development, `/api`, `/health`, and `/openapi.json` are proxied to

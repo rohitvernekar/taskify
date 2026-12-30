@@ -1,3 +1,8 @@
+/**
+ * Projects page — the application's main landing screen.
+ * Displays all projects (FR-002) and allows creating a new project (FR-003).
+ * Route: /
+ */
 import { useState } from 'react'
 import { useProjects } from '../hooks/useProjects'
 import { ProjectList } from '../components/projects/ProjectList'

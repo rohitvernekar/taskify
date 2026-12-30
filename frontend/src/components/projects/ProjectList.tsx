@@ -1,3 +1,8 @@
+/**
+ * Renders all existing projects as a navigable list (FR-002).
+ * Clicking a project navigates to its Kanban board.
+ * Shows an EmptyState when no projects exist.
+ */
 import { useNavigate } from 'react-router-dom'
 import { type ProjectResponse } from '../../hooks/useProjects'
 import { EmptyState } from '../ui/EmptyState'

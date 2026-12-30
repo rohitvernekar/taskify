@@ -760,29 +760,53 @@ across in-tab navigation and refreshes (SC-006: data persists for the browser se
 
 ## 14. Frontend: API Client (`src/lib/apiClient.ts`)
 
+This module configures the generated `client` singleton (exported by `src/client/services.gen.ts`)
+by attaching request and response interceptors. It does **not** create a new client — the
+generated file calls `createClient(createConfig())` once; this module just decorates it.
+
 ```typescript
-import { createClient } from "@hey-api/client-fetch";
+import { client } from '../client/services.gen'
+import { useUserStore } from '../store/userStore'
 
-export const apiClient = createClient({
-  baseUrl: "/",   // Vite proxy handles /api → backend:8000
-});
-
-// Inject X-User-Id on every request where a user is selected
-apiClient.interceptors.request.use((request) => {
-  const user = getUserFromStore();     // read from userStore
-  if (user) {
-    request.headers.set("X-User-Id", String(user.id));
+// Inject X-User-Id on every outgoing request when an identity is selected.
+client.interceptors.request.use((request) => {
+  const { currentUser } = useUserStore.getState()
+  if (currentUser !== null) {
+    request.headers.set('X-User-Id', String(currentUser.id))
   }
-  return request;
-});
+  return request
+})
+
+// Clear stale user identity on 401 so the UserSelector gate is shown again.
+client.interceptors.response.use((response) => {
+  if (response.status === 401) {
+    useUserStore.getState().clearCurrentUser()
+  }
+  return response
+})
+
+/**
+ * Extract a human-readable error message from a FastAPI 422 / error response.
+ * Falls back to a generic message if the response body cannot be parsed.
+ */
+export async function extractApiError(response: Response): Promise<string>
 ```
+
+**Usage pattern**: Import as a side-effect in `src/main.tsx` (`import './lib/apiClient'`) so
+interceptors are registered before the first component renders. There is no named `apiClient`
+export — all API calls go through the generated service functions in `src/client/`.
+
+**Note**: `src/main.tsx` must import this module as a side-effect before any component tree
+renders to ensure the interceptors are attached to the generated `client` singleton.
 
 ---
 
 ## 15. Frontend: Hooks
 
-Each hook encapsulates data fetching via the generated client. All hooks return a
-consistent `{ data, isLoading, error, refetch }` shape.
+Each hook encapsulates data fetching via the generated `@hey-api/client-fetch` client.
+Read hooks return `{ data, isLoading, error, refetch }`. Mutation operations (create/update)
+are performed in form components (`ProjectForm`, `TaskForm`) and page handlers (`BoardPage`)
+using the generated service functions imported directly from `'../client'`.
 
 ### `src/hooks/useCurrentUser.ts`
 
@@ -802,7 +826,6 @@ function useProjects(): {
   isLoading: boolean;
   error: string | null;
   refetch: () => void;
-  createProject: (data: ProjectCreate) => Promise<ProjectResponse>;
 }
 ```
 
@@ -814,8 +837,6 @@ function useTasks(projectId: number): {
   isLoading: boolean;
   error: string | null;
   refetch: () => void;
-  createTask: (data: TaskCreate) => Promise<TaskResponse>;
-  updateTask: (taskId: number, data: TaskUpdate) => Promise<TaskResponse>;
 }
 ```
 
@@ -827,11 +848,23 @@ function useComments(taskId: number): {
   isLoading: boolean;
   error: string | null;
   refetch: () => void;
-  addComment:    (data: CommentCreate) => Promise<CommentResponse>;
-  editComment:   (commentId: number, data: CommentUpdate) => Promise<CommentResponse>;
+  addComment:    (body: string) => Promise<CommentResponse>;
+  editComment:   (commentId: number, body: string) => Promise<CommentResponse>;
   deleteComment: (commentId: number) => Promise<void>;
 }
 ```
+
+### `src/hooks/useUsers.ts`
+
+```typescript
+function useUsers(): {
+  users: UserResponse[];
+  isLoading: boolean;
+}
+```
+
+Used by `TaskForm` and `TaskDetail` to populate the assignee dropdown with the five
+predefined team members (FR-012). Calls `GET /api/v1/users` via the generated client.
 
 ---
 
@@ -888,12 +921,26 @@ function TaskCard(props: TaskCardProps): JSX.Element
 ### Task components (`src/components/tasks/`)
 
 ```typescript
+interface TaskDetailData {
+  id:          number;
+  title:       string;
+  description: string | null;
+  column:      string;
+  assignee:    UserResponse;
+  creator:     UserResponse;
+  created_at:  string;
+}
+
 interface TaskDetailProps {
-  taskId:   number;
-  onClose:  () => void;
+  task:      TaskDetailData;   // task object provided by parent (BoardPage)
+  onClose:   () => void;
+  onUpdate?: (taskId: number, data: { title?: string; description?: string | null; assignee_id?: number }) => Promise<void>;
 }
 function TaskDetail(props: TaskDetailProps): JSX.Element
-// Fetches GET /api/v1/tasks/{taskId}; renders all fields + CommentList
+// Parent (BoardPage) fetches GET /api/v1/tasks/{taskId} and passes the result
+// as the task prop; TaskDetail does not fetch data itself.
+// onUpdate wires inline edit (title, description) and reassignment to BoardPage's
+// handleUpdateTask handler which calls PATCH /api/v1/tasks/{taskId}.
 
 interface TaskFormProps {
   projectId: number;
@@ -998,7 +1045,7 @@ Inline error messages appear below each field on submit failure (SC-007: within 
 - Located at `src/client/` — never hand-edited
 - Regenerated via `npm run generate-client` with backend running on port 8000
 - Listed in `.eslintignore` and `.prettierignore` to prevent linting of generated code
-- All imports through `src/lib/apiClient.ts` — components never import from `src/client/` directly
+- Hooks and components import generated service functions directly from `'../client'` (or `'../../client'`); `src/lib/apiClient.ts` is imported as a side-effect in `main.tsx` to register interceptors on the shared `client` singleton
 - Committed to repo so CI frontend steps can run without a live backend
 
 ---

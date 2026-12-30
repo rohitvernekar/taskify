@@ -67,9 +67,15 @@ def seed_database(db: Session) -> None:
     db.flush()  # Assign IDs before creating projects
 
     # Insert projects and tasks
+    # Use dict access (not pop) to avoid mutating the module-level SAMPLE_PROJECTS list,
+    # which would cause repeated seed calls to skip tasks on second and later invocations.
     for project_data in SAMPLE_PROJECTS:
-        tasks_data = project_data.pop("tasks", [])
-        project = Project(**project_data)
+        tasks_data = project_data.get("tasks", [])
+        project = Project(
+            name=project_data["name"],
+            description=project_data.get("description"),
+            creator_id=project_data["creator_id"],
+        )
         db.add(project)
         db.flush()  # Get project.id
 

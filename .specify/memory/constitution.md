@@ -58,6 +58,26 @@ MUST NOT be deferred.
 - Inline comments MUST explain non-obvious logic; trivial or self-evident code MUST NOT be
   over-commented to avoid noise.
 
+### V. Acceptance Scenario Test Coverage (NON-NEGOTIABLE)
+
+Every user story acceptance scenario defined in `spec.md` MUST have a corresponding backend
+integration test before the feature is merged. The existence of these tests is a hard merge gate.
+
+- For every acceptance scenario (US#/AC#), integration tests MUST cover at minimum:
+  - **Happy path**: the scenario's primary success condition and expected response body.
+  - **401 Unauthorized**: when the required authentication header (e.g., `X-User-Id`) is absent.
+  - **404 Not Found**: when a referenced resource (task, project, comment) does not exist.
+  - **422 Unprocessable Entity**: when the request payload violates a validation rule (e.g.,
+    empty title, whitespace-only body, out-of-range column value).
+- Test functions MUST be traceable to their acceptance scenario via a comment or docstring
+  referencing the scenario ID (e.g., `# US3-AC1`).
+- Scenarios for which a particular error path is structurally impossible (e.g., a read-only
+  endpoint cannot receive a 422) MUST document that exclusion with a one-line comment.
+- Integration tests MUST exercise the real HTTP layer (not mocked handlers) against a test
+  database; unit tests alone do not satisfy this requirement.
+- `/speckit-converge` treats any acceptance scenario lacking the required integration test
+  coverage as a CRITICAL gap that blocks the converged outcome.
+
 ## Architecture Standards
 
 The following cross-cutting standards apply to all services within the Taskify ecosystem:
@@ -94,6 +114,9 @@ The following cross-cutting standards apply to all services within the Taskify e
   external integrations, or input handling MUST receive an explicit security review before merge.
 - **Test requirements**: Unit tests MUST cover happy-path and edge-case validation logic.
   Integration tests MUST cover inter-service contracts and all security-sensitive flows.
+  Per Principle V, every acceptance scenario in `spec.md` MUST additionally be backed by
+  backend integration tests covering happy path, 401, 404, and 422 error paths; a feature
+  pull request MUST NOT be merged until all required scenario tests are present and passing.
 - **Documentation gate**: Pull requests that add or change public APIs, functions, or service
   boundaries MUST include corresponding documentation updates; PRs without them MUST be blocked.
 - **Dependency updates**: Third-party dependencies MUST be reviewed for security advisories
@@ -120,4 +143,4 @@ project. All implementation decisions MUST be traceable to one or more principle
   here, the principle takes precedence unless a formal waiver (or an approved ADR for
   architecture deviations) is in place.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-24
+**Version**: 1.3.0 | **Ratified**: 2026-11-17 | **Last Amended**: 2026-11-27

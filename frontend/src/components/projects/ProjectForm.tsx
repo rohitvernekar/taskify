@@ -1,11 +1,12 @@
 /**
  * Modal form for creating a new project.
- * Requires a selected user (X-User-Id header).
+ * Requires a selected user (X-User-Id injected by apiClient.ts interceptor).
  * FR-003: name required, max 100 chars; description optional, max 2000 chars.
  * SC-007: validation errors shown inline within 1 second of failed submission.
  */
 import { useState } from 'react'
 import { useUserStore } from '../../store/userStore'
+import { createProjectApiV1ProjectsPost } from '../../client'
 import type { ProjectResponse } from '../../hooks/useProjects'
 
 interface ProjectFormProps {
@@ -40,23 +41,18 @@ export function ProjectForm({ onSuccess, onCancel }: ProjectFormProps) {
 
     setSubmitting(true)
     try {
-      const r = await fetch('/api/v1/projects', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-User-Id': String(currentUser.id),
-        },
-        body: JSON.stringify({
+      const { data, error: apiError } = await createProjectApiV1ProjectsPost({
+        body: {
           name: name.trim(),
           description: description.trim() || null,
-        }),
+        },
       })
-      if (!r.ok) {
-        const err = await r.json().catch(() => null) as { detail?: string } | null
-        throw new Error(err?.detail ?? 'Failed to create project')
+      if (apiError || !data) {
+        const detail = (apiError as { detail?: string | { msg: string }[] } | undefined)?.detail
+        const msg = typeof detail === 'string' ? detail : 'Failed to create project'
+        throw new Error(msg)
       }
-      const project = await r.json() as ProjectResponse
-      onSuccess(project)
+      onSuccess(data)
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Failed to create project. Please try again.')
     } finally {

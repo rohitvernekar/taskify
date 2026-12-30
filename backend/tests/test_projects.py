@@ -68,6 +68,15 @@ def test_get_task_detail(seeded_client: TestClient) -> None:
     assert isinstance(data["comments"], list)
 
 
+def test_get_task_detail_not_found_404(seeded_client: TestClient) -> None:
+    """GET /api/v1/tasks/99999 returns HTTP 404 when task does not exist (CHK024).
+
+    # contracts §GET /tasks/{task_id}: Response 404 if task not found
+    """
+    response = seeded_client.get("/api/v1/tasks/99999")
+    assert response.status_code == 404
+
+
 # ---------------------------------------------------------------------------
 # Project write endpoints (T064)
 # ---------------------------------------------------------------------------

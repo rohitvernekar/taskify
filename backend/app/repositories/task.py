@@ -1,6 +1,7 @@
 """Database access layer for the Task entity."""
 from sqlalchemy.orm import Session, joinedload
 
+from app.models.comment import Comment
 from app.models.task import Task
 from app.schemas.task import TaskCreate, TaskUpdate
 
@@ -30,7 +31,7 @@ class TaskRepository:
             .options(
                 joinedload(Task.assignee),
                 joinedload(Task.creator),
-                joinedload(Task.comments).joinedload("author"),
+                joinedload(Task.comments).joinedload(Comment.author),
             )
             .filter(Task.id == task_id)
             .first()

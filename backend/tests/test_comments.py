@@ -156,3 +156,76 @@ def test_list_comments_ascending_order(seeded_client: TestClient) -> None:
     # Verify created_at is non-decreasing
     for i in range(1, len(comments)):
         assert comments[i]["created_at"] >= comments[i - 1]["created_at"]
+
+
+def test_create_comment_task_not_found_404(seeded_client: TestClient) -> None:
+    """POST to a non-existent task returns HTTP 404 (US4-AC1 / CHK027-adjacent).
+
+    # US4-AC1 — 404 error path: task must exist before a comment can be created
+    # contracts §POST /tasks/{task_id}/comments: Response 404 if task not found
+    """
+    response = seeded_client.post(
+        "/api/v1/tasks/99999/comments",
+        json={"body": "This task does not exist"},
+        headers={"X-User-Id": "1"},
+    )
+    assert response.status_code == 404
+
+
+def test_list_comments_task_not_found_404(seeded_client: TestClient) -> None:
+    """GET comments on a non-existent task returns HTTP 404 (US4-AC2 / CHK027).
+
+    # US4-AC2 — 404 error path: task must exist to list its comments
+    # contracts §GET /tasks/{task_id}/comments: Response 404 if task not found
+    """
+    response = seeded_client.get("/api/v1/tasks/99999/comments")
+    assert response.status_code == 404
+
+
+def test_patch_comment_not_found_404(seeded_client: TestClient) -> None:
+    """PATCH a non-existent comment returns HTTP 404 (FR-008a / CHK026).
+
+    # FR-008a — 404 error path: comment must exist to be edited
+    # contracts §PATCH /comments/{comment_id}: Response 404 if comment not found
+    """
+    response = seeded_client.patch(
+        "/api/v1/comments/99999",
+        json={"body": "Updated text"},
+        headers={"X-User-Id": "1"},
+    )
+    assert response.status_code == 404
+
+
+def test_patch_comment_missing_auth_401(seeded_client: TestClient) -> None:
+    """PATCH comment without X-User-Id returns HTTP 401 (FR-008a / CHK029).
+
+    # FR-008a — 401 error path: X-User-Id required on all write endpoints
+    # contracts §Authentication: write endpoints require valid X-User-Id header
+    """
+    task_id = _get_a_task_id(seeded_client)
+    created = seeded_client.post(
+        f"/api/v1/tasks/{task_id}/comments",
+        json={"body": "Auth test comment"},
+        headers={"X-User-Id": "1"},
+    ).json()
+    response = seeded_client.patch(
+        f"/api/v1/comments/{created['id']}",
+        json={"body": "Should be rejected"},
+    )
+    assert response.status_code == 401
+
+
+def test_delete_comment_missing_auth_401(seeded_client: TestClient) -> None:
+    """DELETE comment without X-User-Id returns HTTP 401 (FR-008b / CHK025).
+
+    # FR-008b — 401 error path: X-User-Id required on all write endpoints
+    # contracts §Authentication: write endpoints require valid X-User-Id header
+    """
+    task_id = _get_a_task_id(seeded_client)
+    created = seeded_client.post(
+        f"/api/v1/tasks/{task_id}/comments",
+        json={"body": "To be not-deleted due to missing auth"},
+        headers={"X-User-Id": "2"},
+    ).json()
+    response = seeded_client.delete(f"/api/v1/comments/{created['id']}")
+    assert response.status_code == 401

@@ -215,3 +215,37 @@ def test_patch_response_excludes_comments(seeded_client: TestClient) -> None:
     )
     assert r.status_code == 200
     assert "comments" not in r.json()
+
+
+def test_patch_task_invalid_column_422(seeded_client: TestClient) -> None:
+    """PATCH with an invalid column value returns HTTP 422 (US3-AC1 / CHK013).
+
+    # US3-AC1 — error path: column enum must be one of todo|in_progress|in_review|done
+    """
+    task_id = _get_first_task_id(seeded_client)
+    r = seeded_client.patch(
+        f"/api/v1/tasks/{task_id}",
+        json={"column": "backlog"},
+        headers={"X-User-Id": "1"},
+    )
+    assert r.status_code == 422
+
+
+def test_patch_task_same_column_no_change(seeded_client: TestClient) -> None:
+    """PATCH to the task's current column returns HTTP 200 with column unchanged (US3-AC3).
+
+    # US3-AC3 — move to current column produces no visible change and no error
+    """
+    task_id = _get_first_task_id(seeded_client)
+    # Determine the current column via a GET before patching
+    project_id = _first_project_id(seeded_client)
+    tasks = seeded_client.get(f"/api/v1/projects/{project_id}/tasks").json()
+    current_column = next(t["column"] for t in tasks if t["id"] == task_id)
+
+    r = seeded_client.patch(
+        f"/api/v1/tasks/{task_id}",
+        json={"column": current_column},
+        headers={"X-User-Id": "1"},
+    )
+    assert r.status_code == 200
+    assert r.json()["column"] == current_column

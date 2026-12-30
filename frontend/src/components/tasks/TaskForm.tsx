@@ -1,10 +1,12 @@
 /**
  * Task creation/edit form.
- * Full implementation in Phase 4 (T062). This shell satisfies TypeScript imports.
+ * X-User-Id is injected automatically by the apiClient.ts interceptor.
+ * FR-004/FR-010: title required max 100; description optional max 2000; assignee required.
  */
 import { useState } from 'react'
 import { useUserStore } from '../../store/userStore'
 import { useUsers } from '../../hooks/useUsers'
+import { createTaskApiV1ProjectsProjectIdTasksPost, updateTaskApiV1TasksTaskIdPatch } from '../../client'
 import type { TaskResponse } from '../../hooks/useTasks'
 
 interface TaskFormProps {
@@ -40,25 +42,29 @@ export function TaskForm({ projectId, task, onSuccess, onCancel }: TaskFormProps
 
     setSubmitting(true)
     try {
-      const url = task
-        ? `/api/v1/tasks/${task.id}`
-        : `/api/v1/projects/${projectId}/tasks`
-      const method = task ? 'PATCH' : 'POST'
+      const body = {
+        title: title.trim(),
+        description: description.trim() || null,
+        assignee_id: assigneeId,
+      }
 
-      const r = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'X-User-Id': String(currentUser.id),
-        },
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim() || null,
-          assignee_id: assigneeId,
-        }),
-      })
-      if (!r.ok) throw new Error('Failed')
-      const result = await r.json() as TaskResponse
+      let result: TaskResponse | undefined
+      if (task) {
+        const { data, error: apiError } = await updateTaskApiV1TasksTaskIdPatch({
+          path: { task_id: task.id },
+          body,
+        })
+        if (apiError || !data) throw new Error('Failed')
+        result = data
+      } else {
+        const { data, error: apiError } = await createTaskApiV1ProjectsProjectIdTasksPost({
+          path: { project_id: projectId },
+          body,
+        })
+        if (apiError || !data) throw new Error('Failed')
+        result = data
+      }
+
       onSuccess(result)
     } catch {
       setTitleError('Failed to save task. Please try again.')
